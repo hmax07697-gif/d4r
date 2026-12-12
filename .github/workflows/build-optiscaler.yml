@@ -14,7 +14,7 @@ on:
 
 jobs:
   build:
-    runs-on: windows-2025          # VS 2022 (v143) + Windows SDK 10.0.26100
+    runs-on: windows-2022          # VS 2022 (toolset v143), which OptiScaler's project needs
     timeout-minutes: 120
     defaults:
       run:
@@ -40,6 +40,20 @@ jobs:
           j['source_commit'] = os.environ['SHA']
           json.dump(j, open(p, 'w'), indent=2)
           EOF
+
+      - name: Locate MSBuild (VS 2022, v143)
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          Write-Host "Installed Visual Studio:"
+          & $vswhere -all -products * -property installationPath
+          & $vswhere -all -products * -property catalog_productDisplayVersion
+          $msbuild = & $vswhere -version '[17.0,18.0)' -products * -requires Microsoft.Component.MSBuild -find 'MSBuild\**\Bin\amd64\MSBuild.exe' | Select-Object -First 1
+          if (-not $msbuild) { throw "No VS 2022 MSBuild on this runner" }
+          Write-Host "MSBuild: $msbuild"
+          "MSBUILD=$msbuild" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "Windows SDKs:"
+          Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\Include" | ForEach-Object Name
 
       - name: Build patched OptiScaler
         run: |
