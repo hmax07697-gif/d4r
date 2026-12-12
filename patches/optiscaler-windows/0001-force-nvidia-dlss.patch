@@ -23,10 +23,10 @@ workarounds still apply.
  5 files changed, 12 insertions(+), 1 deletion(-)
 
 diff --git a/OptiScaler.ini b/OptiScaler.ini
-index 9d044430..f204ecab 100644
+index d6509ce2..bd654c51 100644
 --- a/OptiScaler.ini
 +++ b/OptiScaler.ini
-@@ -979,6 +979,10 @@ BlurStrength=auto
+@@ -1199,6 +1199,10 @@ BlurStrength=auto
  ; -------------------------------------------------------
  [Spoofing]
  ; -------------------------------------------------------
@@ -38,10 +38,10 @@ index 9d044430..f204ecab 100644
  ; 0x10de = Nvidia | 0x8086 = Intel | 0x1002 = AMD
  ; Integer value - Default (auto) is 0x10de 
 diff --git a/OptiScaler/Config.cpp b/OptiScaler/Config.cpp
-index 224f3573..931ccbe2 100644
+index eb0cd9ec..80ac3f6d 100644
 --- a/OptiScaler/Config.cpp
 +++ b/OptiScaler/Config.cpp
-@@ -694,6 +694,7 @@ bool Config::Reload(std::filesystem::path iniPath)
+@@ -759,6 +759,7 @@ bool Config::Reload(std::filesystem::path iniPath)
          // Spoofing
          {
              DxgiSpoofing.set_from_config(readBool("Spoofing", "Dxgi"));
@@ -49,7 +49,7 @@ index 224f3573..931ccbe2 100644
              DxgiFactoryWrapping.set_from_config(readBool("Spoofing", "DxgiFactoryWrapping"));
              DxgiBlacklist.set_from_config(readString("Spoofing", "DxgiBlacklist"));
              DxgiVRAM.set_from_config(readInt("Spoofing", "DxgiVRAM"));
-@@ -1514,6 +1515,7 @@ bool Config::SaveIni()
+@@ -2044,6 +2045,7 @@ bool Config::SaveIni()
      // Spoofing
      {
          ini.SetValue("Spoofing", "Dxgi", GetBoolValue(Instance()->DxgiSpoofing.value_for_config()).c_str());
@@ -58,10 +58,10 @@ index 224f3573..931ccbe2 100644
                       GetBoolValue(Instance()->DxgiFactoryWrapping.value_for_config()).c_str());
          ini.SetValue("Spoofing", "DxgiBlacklist", Instance()->DxgiBlacklist.value_for_config_or("auto").c_str());
 diff --git a/OptiScaler/Config.h b/OptiScaler/Config.h
-index 87072dbf..872da43e 100644
+index fb8cb2cc..1f987b2b 100644
 --- a/OptiScaler/Config.h
 +++ b/OptiScaler/Config.h
-@@ -520,6 +520,7 @@ class Config
+@@ -684,6 +684,7 @@ class Config
  
      // Spoofing
      CustomOptional<bool, SoftDefault> DxgiSpoofing { true };
@@ -70,11 +70,11 @@ index 87072dbf..872da43e 100644
      CustomOptional<bool, SoftDefault> StreamlineSpoofing { true };
      CustomOptional<std::string, NoDefault> DxgiBlacklist; // disabled by default
 diff --git a/OptiScaler/dllmain.cpp b/OptiScaler/dllmain.cpp
-index c738e4e6..dc8817e3 100644
+index c1d20d6d..e122e5f5 100644
 --- a/OptiScaler/dllmain.cpp
 +++ b/OptiScaler/dllmain.cpp
-@@ -1756,7 +1756,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
-             State::Instance().NVNGX_DLSSG_Path = Util::FindFilePath(exePath, "nvngx_dlssg.dll");
+@@ -2084,7 +2084,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
+         State::Instance().NVNGX_DLSSG_Path = findDll(L"nvngx_dlssg.dll");
  
          // Not 100% accurate for Nvidia cards without DLSS
 -        if (Config::Instance()->DLSSEnabled.value_or_default() && possibleNvidia)
@@ -84,11 +84,11 @@ index c738e4e6..dc8817e3 100644
              if (State::Instance().NVNGX_DLSS_Path.has_value())
              {
 diff --git a/OptiScaler/misc/IdentifyGpu.cpp b/OptiScaler/misc/IdentifyGpu.cpp
-index 25d2d19e..927e604d 100644
+index 49cb373e..19ca03a1 100644
 --- a/OptiScaler/misc/IdentifyGpu.cpp
 +++ b/OptiScaler/misc/IdentifyGpu.cpp
-@@ -185,6 +185,9 @@ std::vector<GpuInformation> IdentifyGpu::checkGpuInfo()
-                     State::Instance().activeFgNvngx = FGNvngxReplacement::None;
+@@ -203,6 +203,9 @@ std::vector<GpuInformation> IdentifyGpu::checkGpuInfo()
+                 gpuInfo.fsr4ForcedSupport = true;
              }
          }
 +

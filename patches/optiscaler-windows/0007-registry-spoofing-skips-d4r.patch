@@ -8,8 +8,11 @@ d4r's NGX shim reads the render GPU's DriverVersion from its PnP driver key to p
 kept the slower route; the NGX core in d4r\ngx ran fine without the spoof before. RegQueryValueExW / A now answer
 callers in the game's d4r folder unspoofed.
 ---
+ OptiScaler/hooks/Advapi32_Hooks.h | 25 +++++++++++++++++++++++++
+ 1 file changed, 25 insertions(+)
+
 diff --git a/OptiScaler/hooks/Advapi32_Hooks.h b/OptiScaler/hooks/Advapi32_Hooks.h
-index 435af2b3..09f48b78 100644
+index e4be1f13..2d450b09 100644
 --- a/OptiScaler/hooks/Advapi32_Hooks.h
 +++ b/OptiScaler/hooks/Advapi32_Hooks.h
 @@ -5,6 +5,8 @@
@@ -21,7 +24,7 @@ index 435af2b3..09f48b78 100644
  const HKEY signatureMark = (HKEY) 0xFFFFFFFF13372137;
  
  typedef decltype(&RegOpenKeyExW) PFN_RegOpenKeyExW;
-@@ -354,10 +356,30 @@ static void SpoofMultiSzA(LPBYTE lpData, LPDWORD lpcbData, const std::string& sp
+@@ -346,10 +348,30 @@ static void SpoofMultiSzA(LPBYTE lpData, LPDWORD lpcbData, const std::string& sp
  
  // Original implementation:
  // https://github.com/artur-graniszewski/dlss-enabler-main/blob/1f8b24722f1b526ffb896ae62b6aa3ca766b0728/Utils/RegistryProxy.cpp#L137
@@ -52,7 +55,7 @@ index 435af2b3..09f48b78 100644
      static std::wstring vendorId = std::format(L"VEN_{:04X}", Config::Instance()->SpoofedVendorId.value_or_default());
      static std::wstring deviceId = std::format(L"DEV_{:04X}", Config::Instance()->SpoofedDeviceId.value_or_default());
      std::wstring valueName = L"";
-@@ -530,6 +552,9 @@ VALIDATE_HOOK(hkRegQueryValueExA, PFN_RegQueryValueExA)
+@@ -505,6 +527,9 @@ VALIDATE_HOOK(hkRegQueryValueExA, PFN_RegQueryValueExA)
  LONG WINAPI hkRegQueryValueExA(HKEY hKey, LPCSTR lpValueName, LPDWORD lpReserved, LPDWORD lpType, LPBYTE lpData,
                                 LPDWORD lpcbData)
  {

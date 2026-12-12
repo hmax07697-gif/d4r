@@ -1,0 +1,52 @@
+name: build-optiscaler-windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      optiscaler_ref:
+        description: OptiScaler commit SHA or branch to build
+        default: 30145a5d11241d025edfac37f164ee993f96aa69
+  push:
+    paths:
+      - patches/optiscaler-windows/**
+      - scripts/build_optiscaler_windows.sh
+      - .github/workflows/build-optiscaler.yml
+
+jobs:
+  build:
+    runs-on: windows-2025          # VS 2022 (v143) + Windows SDK 10.0.26100
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    env:
+      OPTISCALER_SRC: C:/o         # short path: the FidelityFX submodules exceed MAX_PATH
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pin OptiScaler commit
+        env:
+          REF: ${{ inputs.optiscaler_ref }}
+        run: |
+          REF="${REF:-30145a5d11241d025edfac37f164ee993f96aa69}"
+          if [[ "$REF" =~ ^[0-9a-f]{40}$ ]]; then SHA="$REF"
+          else SHA=$(git ls-remote https://github.com/optiscaler/OptiScaler.git "$REF" | head -1 | cut -f1); fi
+          [[ -n "$SHA" ]] || { echo "cannot resolve $REF"; exit 1; }
+          echo "Building OptiScaler $SHA"
+          SHA="$SHA" python - <<'EOF'
+          import json, os
+          p = 'packaging/optiscaler-release.json'
+          j = json.load(open(p))
+          j['source_commit'] = os.environ['SHA']
+          json.dump(j, open(p, 'w'), indent=2)
+          EOF
+
+      - name: Build patched OptiScaler
+        run: |
+          git config --global core.longpaths true
+          scripts/build_optiscaler_windows.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: optiscaler-d4r-${{ github.sha }}
+          path: build/optiscaler-d4r/*/*

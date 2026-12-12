@@ -8,11 +8,14 @@ PREPARE handlers divided that width by that height for the camera aspect ratio, 
 DLSSG's constants (cameraAspectRatio) with all-zero projection matrices, every frame: artifacts in the generated
 frames. Use the context's display size, then the swapchain size, when the rect is empty.
 ---
+ OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp | 18 ++++++++++++++++--
+ 1 file changed, 16 insertions(+), 2 deletions(-)
+
 diff --git a/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp b/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
-index b303eebd..dffa6b85 100644
+index f5b8d3ae..960d3a31 100644
 --- a/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
 +++ b/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
-@@ -1088,7 +1088,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
+@@ -1098,7 +1098,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
          UINT64 dispWidth = 0;
          UINT dispHeight = 0;
          fg->GetInterpolationRect(dispWidth, dispHeight, fIndex);
@@ -28,7 +31,7 @@ index b303eebd..dffa6b85 100644
          fg->SetCameraValues(cdDesc->cameraNear, cdDesc->cameraFar, cdDesc->cameraFovAngleVertical, aspectRatio, 0.0f,
                              fIndex);
  
-@@ -1180,7 +1187,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
+@@ -1190,7 +1197,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
          UINT64 dispWidth = 0;
          UINT dispHeight = 0;
          fg->GetInterpolationRect(dispWidth, dispHeight, fIndex);

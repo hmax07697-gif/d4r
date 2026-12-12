@@ -12,11 +12,14 @@ reprojected with no camera: ghosting and smearing around moving objects and at d
 Build the limit of the perspective matrix for far -> infinity (regular and reverse-Z). The warning now says which
 of near / far / vFov / aspect was unusable, and the first frame logs the camera values and depth flags.
 ---
+ OptiScaler/framegen/dlssg/DLSSG_Common.cpp | 50 +++++++++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 45 insertions(+), 5 deletions(-)
+
 diff --git a/OptiScaler/framegen/dlssg/DLSSG_Common.cpp b/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
-index 95ca8fc9..498f2650 100644
+index 5a745c8f..8ab36e11 100644
 --- a/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
 +++ b/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
-@@ -175,10 +175,18 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
+@@ -226,10 +226,18 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
          XMMATRIX clipToCameraView {};
  
          float vFov = _cameraVFov[fIndex];
@@ -38,7 +41,7 @@ index 95ca8fc9..498f2650 100644
          {
              if (XMScalarNearEqual(cameraNear, cameraFar, 0.00001f))
                  cameraFar++;
-@@ -189,14 +197,46 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
+@@ -240,14 +248,46 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
              auto projectionFar = IsInvertedDepth() ? cameraNear : cameraFar;
  
              cameraViewToClip =

@@ -13,8 +13,11 @@ report display-class devices with the spoofed vendor / device IDs, name, manufac
 device classes are untouched, and so are calls from the game's d4r folder (d4r reads the real GPU there). Each
 spoof is logged.
 ---
+ OptiScaler/spoofing/User32_Spoofing.cpp | 222 ++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 222 insertions(+)
+
 diff --git a/OptiScaler/spoofing/User32_Spoofing.cpp b/OptiScaler/spoofing/User32_Spoofing.cpp
-index f4702ccf..af66d7ac 100644
+index 36c47a68..0d1ba5a5 100644
 --- a/OptiScaler/spoofing/User32_Spoofing.cpp
 +++ b/OptiScaler/spoofing/User32_Spoofing.cpp
 @@ -5,6 +5,10 @@

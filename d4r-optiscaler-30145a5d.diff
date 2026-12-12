@@ -1,0 +1,525 @@
+diff --git a/patches/optiscaler-windows/0001-force-nvidia-dlss.patch b/patches/optiscaler-windows/0001-force-nvidia-dlss.patch
+index 8379e2f..c2a9f3d 100644
+--- a/patches/optiscaler-windows/0001-force-nvidia-dlss.patch
++++ b/patches/optiscaler-windows/0001-force-nvidia-dlss.patch
+@@ -23,10 +23,10 @@ workarounds still apply.
+  5 files changed, 12 insertions(+), 1 deletion(-)
+ 
+ diff --git a/OptiScaler.ini b/OptiScaler.ini
+-index 9d044430..f204ecab 100644
++index d6509ce2..bd654c51 100644
+ --- a/OptiScaler.ini
+ +++ b/OptiScaler.ini
+-@@ -979,6 +979,10 @@ BlurStrength=auto
++@@ -1199,6 +1199,10 @@ BlurStrength=auto
+  ; -------------------------------------------------------
+  [Spoofing]
+  ; -------------------------------------------------------
+@@ -38,10 +38,10 @@ index 9d044430..f204ecab 100644
+  ; 0x10de = Nvidia | 0x8086 = Intel | 0x1002 = AMD
+  ; Integer value - Default (auto) is 0x10de 
+ diff --git a/OptiScaler/Config.cpp b/OptiScaler/Config.cpp
+-index 224f3573..931ccbe2 100644
++index eb0cd9ec..80ac3f6d 100644
+ --- a/OptiScaler/Config.cpp
+ +++ b/OptiScaler/Config.cpp
+-@@ -694,6 +694,7 @@ bool Config::Reload(std::filesystem::path iniPath)
++@@ -759,6 +759,7 @@ bool Config::Reload(std::filesystem::path iniPath)
+          // Spoofing
+          {
+              DxgiSpoofing.set_from_config(readBool("Spoofing", "Dxgi"));
+@@ -49,7 +49,7 @@ index 224f3573..931ccbe2 100644
+              DxgiFactoryWrapping.set_from_config(readBool("Spoofing", "DxgiFactoryWrapping"));
+              DxgiBlacklist.set_from_config(readString("Spoofing", "DxgiBlacklist"));
+              DxgiVRAM.set_from_config(readInt("Spoofing", "DxgiVRAM"));
+-@@ -1514,6 +1515,7 @@ bool Config::SaveIni()
++@@ -2044,6 +2045,7 @@ bool Config::SaveIni()
+      // Spoofing
+      {
+          ini.SetValue("Spoofing", "Dxgi", GetBoolValue(Instance()->DxgiSpoofing.value_for_config()).c_str());
+@@ -58,10 +58,10 @@ index 224f3573..931ccbe2 100644
+                       GetBoolValue(Instance()->DxgiFactoryWrapping.value_for_config()).c_str());
+          ini.SetValue("Spoofing", "DxgiBlacklist", Instance()->DxgiBlacklist.value_for_config_or("auto").c_str());
+ diff --git a/OptiScaler/Config.h b/OptiScaler/Config.h
+-index 87072dbf..872da43e 100644
++index fb8cb2cc..1f987b2b 100644
+ --- a/OptiScaler/Config.h
+ +++ b/OptiScaler/Config.h
+-@@ -520,6 +520,7 @@ class Config
++@@ -684,6 +684,7 @@ class Config
+  
+      // Spoofing
+      CustomOptional<bool, SoftDefault> DxgiSpoofing { true };
+@@ -70,11 +70,11 @@ index 87072dbf..872da43e 100644
+      CustomOptional<bool, SoftDefault> StreamlineSpoofing { true };
+      CustomOptional<std::string, NoDefault> DxgiBlacklist; // disabled by default
+ diff --git a/OptiScaler/dllmain.cpp b/OptiScaler/dllmain.cpp
+-index c738e4e6..dc8817e3 100644
++index c1d20d6d..e122e5f5 100644
+ --- a/OptiScaler/dllmain.cpp
+ +++ b/OptiScaler/dllmain.cpp
+-@@ -1756,7 +1756,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
+-             State::Instance().NVNGX_DLSSG_Path = Util::FindFilePath(exePath, "nvngx_dlssg.dll");
++@@ -2084,7 +2084,8 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
++         State::Instance().NVNGX_DLSSG_Path = findDll(L"nvngx_dlssg.dll");
+  
+          // Not 100% accurate for Nvidia cards without DLSS
+ -        if (Config::Instance()->DLSSEnabled.value_or_default() && possibleNvidia)
+@@ -84,11 +84,11 @@ index c738e4e6..dc8817e3 100644
+              if (State::Instance().NVNGX_DLSS_Path.has_value())
+              {
+ diff --git a/OptiScaler/misc/IdentifyGpu.cpp b/OptiScaler/misc/IdentifyGpu.cpp
+-index 25d2d19e..927e604d 100644
++index 49cb373e..19ca03a1 100644
+ --- a/OptiScaler/misc/IdentifyGpu.cpp
+ +++ b/OptiScaler/misc/IdentifyGpu.cpp
+-@@ -185,6 +185,9 @@ std::vector<GpuInformation> IdentifyGpu::checkGpuInfo()
+-                     State::Instance().activeFgNvngx = FGNvngxReplacement::None;
++@@ -203,6 +203,9 @@ std::vector<GpuInformation> IdentifyGpu::checkGpuInfo()
++                 gpuInfo.fsr4ForcedSupport = true;
+              }
+          }
+ +
+diff --git a/patches/optiscaler-windows/0002-ngx-vulkan-device-extensions.patch b/patches/optiscaler-windows/0002-ngx-vulkan-device-extensions.patch
+index 764cffd..f391ed7 100644
+--- a/patches/optiscaler-windows/0002-ngx-vulkan-device-extensions.patch
++++ b/patches/optiscaler-windows/0002-ngx-vulkan-device-extensions.patch
+@@ -12,10 +12,10 @@ module with the physical device's own instance, add what it requests, and
+ enable the pipelineBinaries and maintenance5 features with them.
+ 
+ diff --git a/OptiScaler/hooks/Vulkan_Hooks.cpp b/OptiScaler/hooks/Vulkan_Hooks.cpp
+-index af8120de..106387a2 100644
++index a4891717..2a8117de 100644
+ --- a/OptiScaler/hooks/Vulkan_Hooks.cpp
+ +++ b/OptiScaler/hooks/Vulkan_Hooks.cpp
+-@@ -650,7 +650,7 @@ static VkResult hkvkCreateDevice(VkPhysicalDevice physicalDevice, const VkDevice
++@@ -939,7 +939,7 @@ static VkResult hkvkCreateDevice(VkPhysicalDevice physicalDevice, const VkDevice
+              featureState = &deviceFeatures;
+  
+          VulkanSpoofing::hkvkCreateDevice(physicalDevice, &localCreateInfo, pAllocator, pDevice, featureState,
+@@ -25,21 +25,21 @@ index af8120de..106387a2 100644
+          timelineSemaphoresEnabled = TimelineSemaphoresEnabled(&localCreateInfo);
+  
+ diff --git a/OptiScaler/spoofing/Vulkan_Spoofing.cpp b/OptiScaler/spoofing/Vulkan_Spoofing.cpp
+-index 3f8fd12d..2bee4db6 100644
++index 4e28f568..4875890b 100644
+ --- a/OptiScaler/spoofing/Vulkan_Spoofing.cpp
+ +++ b/OptiScaler/spoofing/Vulkan_Spoofing.cpp
+ @@ -5,6 +5,7 @@
+  #include <SysUtils.h>
+  
+  #include <proxies/KernelBase_Proxy.h>
+-+#include <proxies/NVNGX_Proxy.h>
+++#include <proxies/Nvngx_Proxy.h>
+  #include <hooks/VulkanwDx12_Hooks.h>
+  
+  #include <magic_enum.hpp>
+-@@ -550,6 +551,10 @@ struct VulkanDeviceFeatureState::Impl
+-     VkPhysicalDeviceComputeShaderDerivativesFeaturesKHR computeShaderDerivatives {
+-         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COMPUTE_SHADER_DERIVATIVES_FEATURES_KHR
++@@ -587,6 +588,10 @@ struct VulkanDeviceFeatureState::Impl
++         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_MODE_FIFO_LATEST_READY_FEATURES_KHR
+      };
++     VkPhysicalDeviceAntiLagFeaturesAMD antiLag { VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ANTI_LAG_FEATURES_AMD };
+ +    VkPhysicalDevicePipelineBinaryFeaturesKHR pipelineBinary {
+ +        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_BINARY_FEATURES_KHR
+ +    };
+@@ -47,20 +47,20 @@ index 3f8fd12d..2bee4db6 100644
+  
+      Impl(VkDeviceCreateInfo* pCreateInfo, PFN_vkGetPhysicalDeviceFeatures2 getFeatures2)
+          : pCreateInfo(pCreateInfo), getFeatures2(getFeatures2)
+-@@ -569,7 +574,7 @@ struct VulkanDeviceFeatureState::Impl
+-             CopyFeatureChain(pCreateInfo->pNext, features2, vulkan12Features, vulkan13Features, shaderFloat16Int8,
+-                              storage8Bit, descriptorIndexing, bufferDeviceAddress, vulkanMemoryModel, synchronization2,
+-                              subgroupSizeControl, timelineSemaphore, descriptorBuffer, shaderFloat8, cooperativeMatrix,
+--                             cooperativeMatrix2, computeShaderDerivatives);
+-+                             cooperativeMatrix2, computeShaderDerivatives, pipelineBinary, maintenance5);
++@@ -606,7 +611,8 @@ struct VulkanDeviceFeatureState::Impl
++             pCreateInfo->pNext, features2, vulkan12Features, vulkan13Features, shaderFloat16Int8, storage8Bit,
++             descriptorIndexing, bufferDeviceAddress, vulkanMemoryModel, synchronization2, subgroupSizeControl,
++             timelineSemaphore, descriptorBuffer, shaderFloat8, cooperativeMatrix, cooperativeMatrix2,
++-            cooperativeMatrixMaintenance1, computeShaderDerivatives, integerDotProduct, fifoLatestReady, antiLag);
+++            cooperativeMatrixMaintenance1, computeShaderDerivatives, integerDotProduct, fifoLatestReady, antiLag, pipelineBinary,
+++            maintenance5);
+      }
+  
+      bool CanUpgradeExtBufferDeviceAddress(VkPhysicalDevice physicalDevice)
+-@@ -859,6 +864,25 @@ struct VulkanDeviceFeatureState::Impl
+- 
+-         if (HasExtension(pCreateInfo, VK_NV_LOW_LATENCY_2_EXTENSION_NAME))
+-             EnableTimelineSemaphores(physicalDevice);
+-+
++@@ -926,6 +932,24 @@ struct VulkanDeviceFeatureState::Impl
++         if (HasExtension(pCreateInfo, VK_AMD_ANTI_LAG_EXTENSION_NAME))
++             EnableFeatureStruct(pCreateInfo, getFeatures2, physicalDevice, modifiedFeatures, antiLag,
++                                 &VkPhysicalDeviceAntiLagFeaturesAMD::antiLag);
+ +        // Requested by the NGX module (hkvkCreateDevice): d4r creates its native network's pipelines through these
+ +        if (HasExtension(pCreateInfo, VK_KHR_PIPELINE_BINARY_EXTENSION_NAME))
+ +            EnableFeatureStruct(pCreateInfo, getFeatures2, physicalDevice, modifiedFeatures, pipelineBinary,
+@@ -82,7 +82,7 @@ index 3f8fd12d..2bee4db6 100644
+      }
+  
+      void EnableFeatures(VkPhysicalDevice physicalDevice)
+-@@ -890,7 +914,8 @@ bool VulkanDeviceFeatureState::EnableTimelineSemaphores(VkPhysicalDevice physica
++@@ -957,7 +981,8 @@ bool VulkanDeviceFeatureState::EnableTimelineSemaphores(VkPhysicalDevice physica
+  
+  VkResult VulkanSpoofing::hkvkCreateDevice(VkPhysicalDevice physicalDevice, VkDeviceCreateInfo* pCreateInfo,
+                                            const VkAllocationCallbacks* pAllocator, VkDevice* pDevice,
+@@ -92,10 +92,10 @@ index 3f8fd12d..2bee4db6 100644
+  {
+      if (State::Instance().creatingD3DDevice)
+      {
+-@@ -1171,6 +1196,26 @@ VkResult VulkanSpoofing::hkvkCreateDevice(VkPhysicalDevice physicalDevice, VkDev
+-         for (const auto* extension : ffxFeatureExtensions)
+-             addExtension(extension);
+- 
++@@ -1242,6 +1267,25 @@ VkResult VulkanSpoofing::hkvkCreateDevice(VkPhysicalDevice physicalDevice, VkDev
++         // Element coordinates and more for cooperative matrices, only on top of the base extension
++         if (HasExtension(newExtensionList, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME))
++             addExtension(VK_EXT_COOPERATIVE_MATRIX_MAINTENANCE_1_EXTENSION_NAME);
+ +        // What the NGX module (NvngxPath) asks for: games and Streamline's interposer enable fixed lists, so d4r's
+ +        // VK_KHR_pipeline_binary and VK_KHR_maintenance5 (its native network on AMD's driver) never reached the device
+ +        if (instance != VK_NULL_HANDLE && Config::Instance()->DLSSEnabled.value_or_default() &&
+@@ -115,10 +115,9 @@ index 3f8fd12d..2bee4db6 100644
+ +                for (uint32_t i = 0; i < count; i++)
+ +                    addExtension(requested[i].extensionName);
+ +        }
+-+
++ 
+          if (effectiveApiVersion < VK_API_VERSION_1_2)
+          {
+-             static constexpr const char* vulkan12FallbackExtensions[] = {
+ diff --git a/OptiScaler/spoofing/Vulkan_Spoofing.h b/OptiScaler/spoofing/Vulkan_Spoofing.h
+ index 53d91cca..2c302a6a 100644
+ --- a/OptiScaler/spoofing/Vulkan_Spoofing.h
+diff --git a/patches/optiscaler-windows/0003-d4r-real-dlssg.patch b/patches/optiscaler-windows/0003-d4r-real-dlssg.patch
+index aa9b91a..77a4df9 100644
+--- a/patches/optiscaler-windows/0003-d4r-real-dlssg.patch
++++ b/patches/optiscaler-windows/0003-d4r-real-dlssg.patch
+@@ -13,11 +13,15 @@ d4r runs NVIDIA's own DLSS Frame Generation (nvngx_dlssg.dll) on AMD GPUs throug
+ 
+ With ForceNvidia the menu offers real DLSSG and the restore keeps the architecture the NVAPI in use reported.
+ ---
++ OptiScaler/hooks/Streamline_Hooks.cpp | 5 ++++-
++ OptiScaler/menu/menu_common.cpp       | 4 +++-
++ 2 files changed, 7 insertions(+), 2 deletions(-)
++
+ diff --git a/OptiScaler/hooks/Streamline_Hooks.cpp b/OptiScaler/hooks/Streamline_Hooks.cpp
+-index a4304ae8..fa6c32e6 100644
++index 206cf332..d249731e 100644
+ --- a/OptiScaler/hooks/Streamline_Hooks.cpp
+ +++ b/OptiScaler/hooks/Streamline_Hooks.cpp
+-@@ -822,7 +822,10 @@ uint32_t StreamlineHooks::getSystemCapsArch(SystemCaps* altSystemCaps)
++@@ -908,7 +908,10 @@ uint32_t StreamlineHooks::getSystemCapsArch(SystemCaps* altSystemCaps)
+      uint32_t highestArch = 0;
+  
+      auto primaryGpu = IdentifyGpu::getPrimaryGpu();
+@@ -30,10 +34,10 @@ index a4304ae8..fa6c32e6 100644
+          if (State::Instance().streamlineVersion.major > 1)
+          {
+ diff --git a/OptiScaler/menu/menu_common.cpp b/OptiScaler/menu/menu_common.cpp
+-index 06f49c18..4f8a71de 100644
++index 80815f68..8c2b00ad 100644
+ --- a/OptiScaler/menu/menu_common.cpp
+ +++ b/OptiScaler/menu/menu_common.cpp
+-@@ -3694,7 +3694,9 @@ void MenuCommon::RenderFrameGenerationSelection(RenderMenuContext& ctx)
++@@ -4794,7 +4794,9 @@ void MenuCommon::RenderFrameGenerationSelection(RenderMenuContext& ctx)
+  
+      // DLSSG output requirements
+      auto constexpr dlssgOutputIndex = (uint32_t) FGOutput::DLSSG;
+@@ -41,6 +45,6 @@ index 06f49c18..4f8a71de 100644
+ +    // ForceNvidia: a replacement nvngx (d4r) runs NVIDIA's own DLSSG on this GPU
+ +    const bool maySupportDlssg =
+ +        primaryGpu.vendorId == VendorId::Nvidia || Config::Instance()->ForceNvidia.value_or_default();
+-     const bool hasDlssgReplacement =
+-         state.nukemsFgFileAvailable || state.artursFgFileAvailable || FfxApiProxy::IsFGReady(false);
+- 
++     const bool hasDlssgReplacement = state.nukemsFgFileAvailable || state.artursFgFileAvailable ||
++                                      FfxApiProxy::IsFGReady(false) ||
++                                      !CustomProviders::List(CustomProviders::Kind::Dlssg).empty();
+diff --git a/patches/optiscaler-windows/0004-dlssg-infinite-depth-projection.patch b/patches/optiscaler-windows/0004-dlssg-infinite-depth-projection.patch
+index b3c35ab..33d3721 100644
+--- a/patches/optiscaler-windows/0004-dlssg-infinite-depth-projection.patch
++++ b/patches/optiscaler-windows/0004-dlssg-infinite-depth-projection.patch
+@@ -12,11 +12,14 @@ reprojected with no camera: ghosting and smearing around moving objects and at d
+ Build the limit of the perspective matrix for far -> infinity (regular and reverse-Z). The warning now says which
+ of near / far / vFov / aspect was unusable, and the first frame logs the camera values and depth flags.
+ ---
++ OptiScaler/framegen/dlssg/DLSSG_Common.cpp | 50 +++++++++++++++++++++++++++++++++++++++++++++-----
++ 1 file changed, 45 insertions(+), 5 deletions(-)
++
+ diff --git a/OptiScaler/framegen/dlssg/DLSSG_Common.cpp b/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
+-index 95ca8fc9..498f2650 100644
++index 5a745c8f..8ab36e11 100644
+ --- a/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
+ +++ b/OptiScaler/framegen/dlssg/DLSSG_Common.cpp
+-@@ -175,10 +175,18 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
++@@ -226,10 +226,18 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
+          XMMATRIX clipToCameraView {};
+  
+          float vFov = _cameraVFov[fIndex];
+@@ -38,7 +41,7 @@ index 95ca8fc9..498f2650 100644
+          {
+              if (XMScalarNearEqual(cameraNear, cameraFar, 0.00001f))
+                  cameraFar++;
+-@@ -189,14 +197,46 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
++@@ -240,14 +248,46 @@ bool DLSSG_Common::SetConstants(int fIndex, uint32_t frameId, uint32_t mvWidth,
+              auto projectionFar = IsInvertedDepth() ? cameraNear : cameraFar;
+  
+              cameraViewToClip =
+diff --git a/patches/optiscaler-windows/0005-fg-aspect-ratio-from-display-size.patch b/patches/optiscaler-windows/0005-fg-aspect-ratio-from-display-size.patch
+index 757fe2e..738d15b 100644
+--- a/patches/optiscaler-windows/0005-fg-aspect-ratio-from-display-size.patch
++++ b/patches/optiscaler-windows/0005-fg-aspect-ratio-from-display-size.patch
+@@ -8,11 +8,14 @@ PREPARE handlers divided that width by that height for the camera aspect ratio,
+ DLSSG's constants (cameraAspectRatio) with all-zero projection matrices, every frame: artifacts in the generated
+ frames. Use the context's display size, then the swapchain size, when the rect is empty.
+ ---
++ OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp | 18 ++++++++++++++++--
++ 1 file changed, 16 insertions(+), 2 deletions(-)
++
+ diff --git a/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp b/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
+-index b303eebd..dffa6b85 100644
++index f5b8d3ae..960d3a31 100644
+ --- a/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
+ +++ b/OptiScaler/inputs/FG/FfxApi_Dx12_FG.cpp
+-@@ -1088,7 +1088,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
++@@ -1098,7 +1098,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
+          UINT64 dispWidth = 0;
+          UINT dispHeight = 0;
+          fg->GetInterpolationRect(dispWidth, dispHeight, fIndex);
+@@ -28,7 +31,7 @@ index b303eebd..dffa6b85 100644
+          fg->SetCameraValues(cdDesc->cameraNear, cdDesc->cameraFar, cdDesc->cameraFovAngleVertical, aspectRatio, 0.0f,
+                              fIndex);
+  
+-@@ -1180,7 +1187,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
++@@ -1190,7 +1197,14 @@ ffxReturnCode_t ffxDispatch_Dx12FG(ffxContext* context, ffxDispatchDescHeader* d
+          UINT64 dispWidth = 0;
+          UINT dispHeight = 0;
+          fg->GetInterpolationRect(dispWidth, dispHeight, fIndex);
+diff --git a/patches/optiscaler-windows/0006-setupapi-display-adapter-spoofing.patch b/patches/optiscaler-windows/0006-setupapi-display-adapter-spoofing.patch
+index 28d4adc..0507b27 100644
+--- a/patches/optiscaler-windows/0006-setupapi-display-adapter-spoofing.patch
++++ b/patches/optiscaler-windows/0006-setupapi-display-adapter-spoofing.patch
+@@ -13,8 +13,11 @@ report display-class devices with the spoofed vendor / device IDs, name, manufac
+ device classes are untouched, and so are calls from the game's d4r folder (d4r reads the real GPU there). Each
+ spoof is logged.
+ ---
++ OptiScaler/spoofing/User32_Spoofing.cpp | 222 ++++++++++++++++++++++++++++++++++++++++++++++++++++
++ 1 file changed, 222 insertions(+)
++
+ diff --git a/OptiScaler/spoofing/User32_Spoofing.cpp b/OptiScaler/spoofing/User32_Spoofing.cpp
+-index f4702ccf..af66d7ac 100644
++index 36c47a68..0d1ba5a5 100644
+ --- a/OptiScaler/spoofing/User32_Spoofing.cpp
+ +++ b/OptiScaler/spoofing/User32_Spoofing.cpp
+ @@ -5,6 +5,10 @@
+diff --git a/patches/optiscaler-windows/0007-registry-spoofing-skips-d4r.patch b/patches/optiscaler-windows/0007-registry-spoofing-skips-d4r.patch
+index 35a338f..b5be6c8 100644
+--- a/patches/optiscaler-windows/0007-registry-spoofing-skips-d4r.patch
++++ b/patches/optiscaler-windows/0007-registry-spoofing-skips-d4r.patch
+@@ -8,8 +8,11 @@ d4r's NGX shim reads the render GPU's DriverVersion from its PnP driver key to p
+ kept the slower route; the NGX core in d4r\ngx ran fine without the spoof before. RegQueryValueExW / A now answer
+ callers in the game's d4r folder unspoofed.
+ ---
++ OptiScaler/hooks/Advapi32_Hooks.h | 25 +++++++++++++++++++++++++
++ 1 file changed, 25 insertions(+)
++
+ diff --git a/OptiScaler/hooks/Advapi32_Hooks.h b/OptiScaler/hooks/Advapi32_Hooks.h
+-index 435af2b3..09f48b78 100644
++index e4be1f13..2d450b09 100644
+ --- a/OptiScaler/hooks/Advapi32_Hooks.h
+ +++ b/OptiScaler/hooks/Advapi32_Hooks.h
+ @@ -5,6 +5,8 @@
+@@ -21,7 +24,7 @@ index 435af2b3..09f48b78 100644
+  const HKEY signatureMark = (HKEY) 0xFFFFFFFF13372137;
+  
+  typedef decltype(&RegOpenKeyExW) PFN_RegOpenKeyExW;
+-@@ -354,10 +356,30 @@ static void SpoofMultiSzA(LPBYTE lpData, LPDWORD lpcbData, const std::string& sp
++@@ -346,10 +348,30 @@ static void SpoofMultiSzA(LPBYTE lpData, LPDWORD lpcbData, const std::string& sp
+  
+  // Original implementation:
+  // https://github.com/artur-graniszewski/dlss-enabler-main/blob/1f8b24722f1b526ffb896ae62b6aa3ca766b0728/Utils/RegistryProxy.cpp#L137
+@@ -52,7 +55,7 @@ index 435af2b3..09f48b78 100644
+      static std::wstring vendorId = std::format(L"VEN_{:04X}", Config::Instance()->SpoofedVendorId.value_or_default());
+      static std::wstring deviceId = std::format(L"DEV_{:04X}", Config::Instance()->SpoofedDeviceId.value_or_default());
+      std::wstring valueName = L"";
+-@@ -530,6 +552,9 @@ VALIDATE_HOOK(hkRegQueryValueExA, PFN_RegQueryValueExA)
++@@ -505,6 +527,9 @@ VALIDATE_HOOK(hkRegQueryValueExA, PFN_RegQueryValueExA)
+  LONG WINAPI hkRegQueryValueExA(HKEY hKey, LPCSTR lpValueName, LPDWORD lpReserved, LPDWORD lpType, LPBYTE lpData,
+                                 LPDWORD lpcbData)
+  {
+diff --git a/patches/optiscaler-windows/0008-d4r-rr-denoiser-switch.patch b/patches/optiscaler-windows/0008-d4r-rr-denoiser-switch.patch
+index 278de1f..a1fd250 100644
+--- a/patches/optiscaler-windows/0008-d4r-rr-denoiser-switch.patch
++++ b/patches/optiscaler-windows/0008-d4r-rr-denoiser-switch.patch
+@@ -18,19 +18,19 @@ D4R_RR_SWITCHABLE=1 has made it prepare both backends at NGX init.
+ 
+ Ported from m4r's 0004-rr-denoiser-switch without its MetalFX parts.
+ ---
+- OptiScaler.ini                                |  5 ++
+- OptiScaler/Config.cpp                         |  2 +
+- OptiScaler/Config.h                           | 10 +++
+- OptiScaler/dllmain.cpp                        | 10 +++
+- OptiScaler/menu/menu_common.cpp               | 67 +++++++++++++++++++
+- OptiScaler/upscalers/FeatureProvider_Dx12.cpp | 13 ++++
+- 6 files changed, 107 insertions(+)
++ OptiScaler.ini                                |  5 ++++
++ OptiScaler/Config.cpp                         |  2 ++
++ OptiScaler/Config.h                           | 10 +++++++
++ OptiScaler/dllmain.cpp                        | 10 +++++++
++ OptiScaler/menu/menu_common.cpp               | 69 +++++++++++++++++++++++++++++++++++++++++++++++
++ OptiScaler/upscalers/FeatureProvider_Dx12.cpp | 14 +++++++++-
++ 6 files changed, 109 insertions(+), 1 deletion(-)
+ 
+ diff --git a/OptiScaler.ini b/OptiScaler.ini
+-index fcd9f649..618f02d6 100644
++index bd654c51..384c9391 100644
+ --- a/OptiScaler.ini
+ +++ b/OptiScaler.ini
+-@@ -743,6 +743,11 @@ UseGenericAppIdWithDlss=auto
++@@ -789,6 +789,11 @@ UseGenericAppIdWithDlss=auto
+  ; -------------------------------------------------------
+  [DLSSD]
+  ; -------------------------------------------------------
+@@ -43,10 +43,10 @@ index fcd9f649..618f02d6 100644
+  ; true or false - Default (auto) is false
+  RenderPresetOverride=auto
+ diff --git a/OptiScaler/Config.cpp b/OptiScaler/Config.cpp
+-index 21d360b9..6da9e150 100644
++index 80ac3f6d..2af0a2cc 100644
+ --- a/OptiScaler/Config.cpp
+ +++ b/OptiScaler/Config.cpp
+-@@ -377,6 +377,7 @@ bool Config::Reload(std::filesystem::path iniPath)
++@@ -413,6 +413,7 @@ bool Config::Reload(std::filesystem::path iniPath)
+          {
+              // Don't enable again if set false because of no nvngx found
+              DLSSDRenderPresetOverride.set_from_config(readBool("DLSSD", "RenderPresetOverride"));
+@@ -54,7 +54,7 @@ index 21d360b9..6da9e150 100644
+  
+              constexpr size_t presetCount = 7;
+  
+-@@ -1630,6 +1631,7 @@ bool Config::SaveIni()
++@@ -1744,6 +1745,7 @@ bool Config::SaveIni()
+  
+      // DLSSD
+      {
+@@ -63,10 +63,10 @@ index 21d360b9..6da9e150 100644
+                       GetBoolValue(Instance()->DLSSDRenderPresetOverride.value_for_config()).c_str());
+          ini.SetValue("DLSSD", "RenderPresetForAll",
+ diff --git a/OptiScaler/Config.h b/OptiScaler/Config.h
+-index b9af1936..71615eed 100644
++index 1f987b2b..7e55711c 100644
+ --- a/OptiScaler/Config.h
+ +++ b/OptiScaler/Config.h
+-@@ -312,6 +312,16 @@ class Config
++@@ -388,6 +388,16 @@ class Config
+      CustomOptional<uint32_t> RenderPresetUltraPerformance { 0 };
+  
+      // DLSSD
+@@ -84,10 +84,10 @@ index b9af1936..71615eed 100644
+      CustomOptional<uint32_t> DLSSDRenderPresetForAll { 0 };
+      CustomOptional<uint32_t> DLSSDRenderPresetDLAA { 0 };
+ diff --git a/OptiScaler/dllmain.cpp b/OptiScaler/dllmain.cpp
+-index 663f0cce..055553dc 100644
++index e122e5f5..03022118 100644
+ --- a/OptiScaler/dllmain.cpp
+ +++ b/OptiScaler/dllmain.cpp
+-@@ -1643,6 +1643,16 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
++@@ -1850,6 +1850,16 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD ul_reason_for_call, LPVOID lpReserv
+          Config::Instance()->CheckForUpdate.set_volatile_value(false);
+  #endif
+  
+@@ -105,18 +105,18 @@ index 663f0cce..055553dc 100644
+          State::Instance().activeFgInput = Config::Instance()->FGInput.value_or_default();
+          State::Instance().activeFgOutput = Config::Instance()->FGOutput.value_or_default();
+ diff --git a/OptiScaler/menu/menu_common.cpp b/OptiScaler/menu/menu_common.cpp
+-index 526d471b..97bdea41 100644
++index 8c2b00ad..3dafa281 100644
+ --- a/OptiScaler/menu/menu_common.cpp
+ +++ b/OptiScaler/menu/menu_common.cpp
+-@@ -15,6 +15,7 @@
++@@ -16,6 +16,7 @@
+  #include <fsr4/FSR4Presets.h>
+  #include <fsr4/FSR4DriverProviderVk.h>
+  #include <proxies/Streamline_Proxy.h>
+-+#include <proxies/NVNGX_Proxy.h>
+++#include <proxies/Nvngx_Proxy.h>
+  
+  #include <framegen/nvngx/Nvngx_FG.h>
+- #include <framegen/reprojection/Reprojection_Dx12.h>
+-@@ -3602,6 +3603,30 @@ void MenuCommon::RenderUpscalerStateMessage(RenderMenuContext& ctx)
++ #include <framegen/nvngx/NvngxReprojection_Dx12.h>
++@@ -3839,6 +3840,30 @@ void MenuCommon::RenderUpscalerStateMessage(RenderMenuContext& ctx)
+  
+  static const char* ApiName(API api);
+  
+@@ -147,7 +147,7 @@ index 526d471b..97bdea41 100644
+  void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
+  {
+      auto& state = ctx.state;
+-@@ -3655,6 +3680,48 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
++@@ -3915,6 +3940,50 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
+          ImGui::TextDisabled("(DRS)");
+      }
+  
+@@ -184,7 +184,9 @@ index 526d471b..97bdea41 100644
+ +            LOG_INFO("d4r Ray Reconstruction denoiser: {} -> {}", rrCodes[rrNow], rrCodes[rrPick]);
+ +            SetEnvironmentVariableA("D4R_RR_BACKEND", rrCodes[rrPick]);
+ +            config->DLSSDD4RDenoiser = std::string(rrCodes[rrPick]);
+-+            state.newBackend = Upscaler::DLSSD;
+++            // Ray reconstruction picks its backend itself (Nvngx_RR::Backend), only the changed flag matters
+++            if (!rayReconstruction)
+++                state.newBackend = Upscaler::DLSSD;
+ +            MARK_ALL_BACKENDS_CHANGED();
+ +        }
+ +        ImGui::EndDisabled();
+@@ -193,22 +195,22 @@ index 526d471b..97bdea41 100644
+ +            rrPick = -1; // follow the backend again (also after a fallback)
+ +    }
+ +
+-     if (!usesDlssd)
++     if (!usesDlssd && !rayReconstruction)
+      {
+          if (state.newBackend != Upscaler::Reset && state.newBackend != currentBackend)
+ diff --git a/OptiScaler/upscalers/FeatureProvider_Dx12.cpp b/OptiScaler/upscalers/FeatureProvider_Dx12.cpp
+-index 5cdb7377..339ab6e1 100644
++index de715582..1d0346bf 100644
+ --- a/OptiScaler/upscalers/FeatureProvider_Dx12.cpp
+ +++ b/OptiScaler/upscalers/FeatureProvider_Dx12.cpp
+-@@ -220,6 +220,19 @@ bool FeatureProvider_Dx12::ChangeFeature(Upscaler upscaler, ID3D12Device* device
+-             }
+-             else
++@@ -281,8 +281,20 @@ bool FeatureProvider_Dx12::ChangeFeature(Upscaler upscaler, ID3D12Device* device
++ 
++             if (rayReconstruction)
+              {
+ +                // d4r: FSR RR picked in the menu (or [DLSSD] D4RDenoiser) did not start: back to DLSS RR instead of
+-+                // retrying the same backend every frame
+-+                char backend[16] = {};
+-+                const DWORD length = GetEnvironmentVariableA("D4R_RR_BACKEND", backend, sizeof(backend));
+-+                if (length > 0 && length < sizeof(backend) && _stricmp(backend, "fsr") == 0)
+++                // handing ray reconstruction to the regular FSR upscaler. Nvngx_RR::Backend still answers DLSSD
+++                char d4rBackend[16] = {};
+++                const DWORD d4rLength = GetEnvironmentVariableA("D4R_RR_BACKEND", d4rBackend, sizeof(d4rBackend));
+++                if (d4rLength > 0 && d4rLength < sizeof(d4rBackend) && _stricmp(d4rBackend, "fsr") == 0)
+ +                {
+ +                    LOG_WARN("d4r Ray Reconstruction denoiser fsr failed to start, back to dlss");
+ +                    SetEnvironmentVariableA("D4R_RR_BACKEND", "dlss");
+@@ -216,10 +218,11 @@ index 5cdb7377..339ab6e1 100644
+ +                    ImGui::InsertNotification(
+ +                        { ImGuiToastType::Warning, 10000, "FSR RR did not start, back to DLSS RR" });
+ +                }
+-+
+-                 // Retry DLSSD
+-                 state.newBackend = Upscaler::DLSSD;
+-             }
++                 // The FSR fallback isn't retried
++-                if (!Nvngx_RR::InitFailed(contextData->feature.get()))
+++                else if (!Nvngx_RR::InitFailed(contextData->feature.get()))
++                 {
++                     state.changeBackend[handleId] = false;
++                     return false;
+ -- 
+ 2.56.1
+-
